@@ -56,3 +56,5 @@ Thumbs.db
 
 # private sample data (kept local; never commit)
 /data-descriptors/
+# Claude Code settings (local, never commit)
+**/.claude/settings*.json
