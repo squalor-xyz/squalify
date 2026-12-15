@@ -23,7 +23,7 @@ squalify: a deterministic data-file profiler. It reads one file and writes a ver
 - A dependency on DataBall. The descriptor schema is the contract.
 - In v1: directory or multi-file input, decompression, STDF result values, and MIR text fields.
 
-89 items · — 25 · done 58 · parked 1 · later 1 · retired 4
+89 items · — 24 · done 59 · parked 1 · later 1 · retired 4
 
 ## v1.1.0
 
@@ -115,7 +115,7 @@ squalify: a deterministic data-file profiler. It reads one file and writes a ver
 | 56 | [sq-65](slices/sq-65.md) | Docs from test output | S | 1 | core | sq-12 architect A6 (sq-25 L8) · discovered from sq-12 | — |
 | 57 | [sq-66](slices/sq-66.md) | Render-mention patterns | S | 1 | docs | sq-61 review (3), (2), (8) · discovered from sq-61 | — |
 | 58 | [sq-67](slices/sq-67.md) | Pin count-map keys | S | 1 | core | sq-12 gate L1, L2 · discovered from sq-12 | — |
-| 59 | [sq-70](slices/sq-70.md) | Patch release policy | S | 1 | docs | sq-54 architect A9 · discovered from sq-54 | — |
+| 59 | [sq-70](slices/sq-70.md) | Patch release policy | S | 1 | docs | sq-54 architect A9 · discovered from sq-54 | done |
 | 60 | sq-75 | Suppression check hardening | S | 1 | core | sq-74 gate later notes, review R3 · discovered from sq-74 | — |
 | 61 | sq-76 | Touchstone/keyValue fidelity | M | 2 |  | discovered from sq-09 | — |
 | 62 | sq-77 | One splitter, one score | M | 2 |  | discovered from sq-09 | — |

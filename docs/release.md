@@ -23,7 +23,7 @@ The release is ungated by owner decision: there is no required reviewer on the `
 `docs/user-guide.md` lists the library changes of each release under "Guarantees and stability". The test `UserGuide_LabelsTheCurrentChangesWithTheVersionInDirectoryBuildProps` checks the labels for the `<Version>`, which this section calls X:
 
 - A release with API additions or breaking changes has `- **API added in X (library).**` and `- **Breaking changes in X (library).**`, one entry of each. An empty kind is still labelled, for example `- **Breaking changes in X (library).** None.`
-- A patch release with no API additions and no breaking changes has the single line `- **No API or breaking changes in X (library).**` and no entries for X.
+- A patch release with no API additions and no breaking changes has the single line `- **No API or breaking changes in X (library).**` and no entries for X. A patch that corrects a wrong descriptor (see the [versioning policy](descriptor.md#versioning-policy)) keeps that single line and describes the correction on it, as the user guide's correction line for 1.1.1 does.
 - Neither the entries nor the line for X may say "unreleased", and none of them may name a version newer than X. So the release commit drops "unreleased" from its own labels.
 - No entry for a version up to X may say "unreleased". An entry for a later version may, since that version is not released yet.
 
