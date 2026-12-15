@@ -808,3 +808,4 @@
 {"when": "2026-11-03T20:49:44Z", "item": "sq-85", "action": "note", "from": "", "to": "", "note": "From sq-81 (2026-11-03): (1) review R3: CommandFactory.Versi", "by": "Jon Robbins"}
 {"when": "2026-11-03T20:49:44Z", "item": "sq-86", "action": "note", "from": "", "to": "", "note": "From sq-78 (2026-11-03): (1) review R3: IsCodeArgument assum", "by": "Jon Robbins"}
 {"when": "2026-11-03T20:49:44Z", "item": "sq-87", "action": "note", "from": "", "to": "", "note": "From sq-84 (2026-11-03): (1) review R5/R6/R7 remainder: how-", "by": "Jon Robbins"}
+{"when": "2026-12-15T21:05:26Z", "item": "sq-88", "action": "add", "from": "", "to": "open", "note": "A short table under a long key/value preamble is found"}
