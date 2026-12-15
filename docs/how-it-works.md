@@ -135,6 +135,20 @@ flowchart TD
 
 *Source: `Delimited/DialectSelector.cs`, `Delimited/FieldCountRle.cs`, `Delimited/RecordTokenizer.cs` (it flags comment lines in pass 1).*
 
+A long key/value preamble can outnumber a short table, and then the modal count is 2 and the table is read as two columns. The preamble rule (sq-88) takes the table's width instead, when every line above the table is a two-field line whose first field ends in a colon, and the table it gives is viable on its own (a score of 0.5 with the preamble left out). Otherwise the modal reading stands.
+
+```mermaid
+flowchart TD
+    M["The modal field count is 2<br/><small>DialectSelector.Evaluate</small>"] --> Q{"Is every line above the first wider run<br/>a two-field line whose first field ends in a colon?<br/><small>FieldCountRun.ColonKeyRecords</small>"}
+    Q -- "no" --> Keep["k stays 2: the modal reading, full denominator"]
+    Q -- "yes, but the wider run is narrower than 3,<br/>has fewer than 2 records or its window fails" --> Keep
+    Q -- "yes, and the wider run is 3 or more fields,<br/>has 2 or more records and its window holds" --> V{"Is that table viable?<br/>at least 2 records (6 for spaces) and a score of 0.5<br/><small>DialectSelector.ScoreRun</small>"}
+    V -- "no" --> Keep
+    V -- "yes" --> Take["k is the wider run's width; the lines above it<br/>are the preamble and leave the score's denominator<br/><small>DialectSelector.FindPreambleRule</small>"]
+```
+
+*Source: `Delimited/DialectSelector.cs`, `Delimited/FieldCountRle.cs`, `Delimited/RecordTokenizer.cs` (it sets the colon fact of each record's first field in pass 1).*
+
 Two tiny shapes get a second chance when no delimiter is good enough, because they are still tables. A file whose only multi-field line is its last line is a table with a header and no rows, when that line sits within the first 1,000 lines, only blank, comment or `key=value` lines come before it, and every cell reads like a single-word column name (filled, different, not a number, short, and no spaces unless quoted): `Time,Vcc(V),Icc` qualifies, `Hello, world` does not. squalify reports zero rows, every field `empty`, and the issue `noDataRows`. A file where no delimiter occurs at all is a one-column table when its first line is a header that the values below disagree with, such as a text header over numbers, and the delimiter is then written as `none`. A column of plain text, a log or prose does not qualify, so it stays text. The evidence lists both shapes and says why the other was declined.
 
 ```mermaid

@@ -41,6 +41,9 @@ internal sealed class RecordInfo
 
     /// <summary>True when the record is a comment line (see <see cref="LineClassifier.IsComment"/>); known in pass 1, which keeps no raw text.</summary>
     public bool IsComment { get; set; }
+
+    /// <summary>True when the first field, trimmed, ends in a colon (the preamble rule of the dialect selection counts these records).</summary>
+    public bool FirstFieldEndsInColon { get; set; }
 }
 
 /// <summary>Receives the records and the blank lines that a <see cref="RecordTokenizer"/> finds.</summary>
@@ -124,6 +127,8 @@ internal sealed class RecordTokenizer
     private long _spanEnd;
     private bool _awaitingEnd;
     private long _lastOffset = -1;
+    private char _lastSignificant;
+    private bool _firstFieldColon;
 
     // The comment probe: the first character that is not trim-set white space, and the one right after it ('//' needs both).
     private int _probe;
@@ -453,6 +458,7 @@ internal sealed class RecordTokenizer
     {
         _probe = 0;
         _probeComment = false;
+        _firstFieldColon = false;
         _open = true;
         _recordStartLine = _line;
         _recordStartByte = offset;
@@ -481,6 +487,7 @@ internal sealed class RecordTokenizer
         _fieldQuoted = false;
         _spanStart = -1;
         _awaitingEnd = false;
+        _lastSignificant = '\0';
     }
 
     private void OpenQuote(long offset)
@@ -515,6 +522,7 @@ internal sealed class RecordTokenizer
             }
 
             _sawNonTrim = true;
+            _lastSignificant = c;
         }
         else if (c == '\t' && _sawNonTrim && !_whitespace && !_tabCandidate)
         {
@@ -560,6 +568,11 @@ internal sealed class RecordTokenizer
             _cell.Append(c);
         }
 
+        if (!IsTrim(c))
+        {
+            _lastSignificant = c;
+        }
+
         if (++_quotedLength > _runaway)
         {
             Disqualify(Disqualification.RunawayQuote, _quoteLine);
@@ -571,6 +584,11 @@ internal sealed class RecordTokenizer
 
     private void EndField(long at)
     {
+        if (_fieldCount == 0)
+        {
+            _firstFieldColon = _lastSignificant == ':';
+        }
+
         _fieldCount++;
         _tokens++;
         if (IsClean())
@@ -645,6 +663,7 @@ internal sealed class RecordTokenizer
         _info.CleanTokens = _clean;
         _info.Raw = _rawLimit > 0 ? _raw.ToString() : null;
         _info.IsComment = _probeComment;
+        _info.FirstFieldEndsInColon = _firstFieldColon;
         _open = false;
         _sink.Record(_info);
     }

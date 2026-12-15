@@ -18,7 +18,7 @@
     },
     {
       "heading": "Files",
-      "body": "- `src/squalify/Delimited/DialectSelector.cs`\n- `src/squalify/Delimited/FieldCountRle.cs`: what a run must count for the rule\n- `src/squalify/Delimited/DelimitedPass.cs`, only where it feeds the counts\n- `tests/squalify.Tests/DelimitedTests.cs`\n- `docs/design.md` (Dialect and data run), `docs/how-it-works.md`, `docs/user-guide.md`"
+      "body": "- `src/squalify/Delimited/DialectSelector.cs`\n- `src/squalify/Delimited/FieldCountRle.cs`: what a run must count for the rule\n- `src/squalify/Delimited/RecordTokenizer.cs`: the first field's colon fact on each record (added at implementation: the run counts need it, and the tokenizer is the only place that sees the first field in pass 1)\n- `src/squalify/Delimited/DelimitedPass.cs`, only where it feeds the counts (no change was needed)\n- `tests/squalify.Tests/DelimitedTests.cs`\n- `docs/design.md` (Dialect and data run), `docs/how-it-works.md`, `docs/user-guide.md`"
     },
     {
       "heading": "Failing tests",

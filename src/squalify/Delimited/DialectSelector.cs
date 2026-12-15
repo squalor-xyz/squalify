@@ -13,7 +13,7 @@ internal sealed record CandidateResult
     /// <summary>The line of the disqualification.</summary>
     public long DisqualifiedLine { get; init; }
 
-    /// <summary>The modal field count among records with at least two fields (1 when there are none).</summary>
+    /// <summary>The modal field count among records with at least two fields (1 when there are none), or the width of the table under the preamble rule (sq-88).</summary>
     public int K { get; init; } = 1;
 
     /// <summary>True when a data run was found.</summary>
@@ -22,13 +22,13 @@ internal sealed record CandidateResult
     /// <summary>Records in the run that have <see cref="K"/> fields.</summary>
     public long InRun { get; init; }
 
-    /// <summary>Non-blank records in the file.</summary>
+    /// <summary>Non-blank records in the file, less the preamble of the preamble rule (sq-88).</summary>
     public long Total { get; init; }
 
     /// <summary>The clean share of the run's tokens.</summary>
     public double Clean { get; init; } = 1.0;
 
-    /// <summary>The candidate's score: records in the run with k fields over non-blank records, times the clean share.</summary>
+    /// <summary>The candidate's score: records in the run with k fields over non-blank records (less the preamble, under the preamble rule, sq-88), times the clean share.</summary>
     public double Score { get; init; }
 
     /// <summary>The line where the run starts.</summary>
@@ -94,7 +94,9 @@ internal sealed class DialectSelection
 /// <see cref="RunStartRaggedTolerance"/> records with another field count are skipped (ragged records, comment lines and, inside a table, a stray one-field line; records after the last one with k fields
 /// are the footer and never count; see <c>StartWindowHolds</c>); the run ends at the last record with k fields. The score is the share of
 /// non-blank records that are in the run with k fields, times the clean share. The highest score wins; ties go to the
-/// larger k, then to candidate order.
+/// larger k, then to candidate order. The preamble rule (sq-88) can take the width of a table under a preamble of key-value
+/// lines in place of a modal k of 2, when that table is viable; the preamble then holds no records of the run and does not
+/// count in the score.
 /// </summary>
 internal static class DialectSelector
 {
@@ -109,6 +111,9 @@ internal static class DialectSelector
 
     private const double MinScore = 0.5;
     private const long MinRunRecords = 2;
+
+    // The preamble rule's result: the table's width, the records and the lines before the table's run.
+    private sealed record PreambleRule(int K, long Records, long Lines);
 
     // Whitespace runs are weak evidence (prose splits into words too), so they need a full window of records.
     private const long MinWhitespaceRunRecords = RunWindow + 1;
@@ -205,9 +210,27 @@ internal static class DialectSelector
             };
         }
 
+        var modal = ModalFieldCount(rle.Runs);
+        var preamble = FindPreambleRule(rle.Runs, modal);
+        if (preamble is not null)
+        {
+            // The rule's width is taken only when the table it gives is viable; otherwise the file keeps its modal reading.
+            var ruled = ScoreRun(tokenizer, rle, preamble.K, preamble);
+            if (ruled.Viable)
+            {
+                return ruled;
+            }
+        }
+
+        return ScoreRun(tokenizer, rle, modal, null);
+    }
+
+    // Scores the data run of the records with k fields. `preamble` is the preamble rule's result when k is its width, else null.
+    private static CandidateResult ScoreRun(RecordTokenizer tokenizer, FieldCountRle rle, int k, PreambleRule? preamble)
+    {
+        var kind = tokenizer.Kind;
         var runs = rle.Runs;
-        var total = rle.Records;
-        var k = ModalFieldCount(runs);
+        var total = rle.Records - (preamble?.Records ?? 0);
         var literal = QuotedSuffix(tokenizer.QuotedFields) + LiteralSuffix(tokenizer.LiteralQuotes);
         if (k == 0)
         {
@@ -292,6 +315,7 @@ internal static class DialectSelector
             + "; " + Ordinal.Invariant(inRun) + "/" + Ordinal.Invariant(total) + " records"
             + "; clean=" + CanonicalNumber.FormatFinite(cleanShare)
             + "; run lines " + Ordinal.Invariant(first.FirstLine) + "-" + Ordinal.Invariant(lastLine)
+            + PreambleSuffix(preamble)
             + SkippedSuffix(startSkipped)
             + literal;
         return new CandidateResult
@@ -364,6 +388,59 @@ internal static class DialectSelector
         }
 
         return true;
+    }
+
+    // The preamble rule (sq-88). When the modal count is 2 because a preamble of key-value lines (two fields, the first
+    // ending in a colon) outnumbers a wider table, the table's width is k. It applies when every record before the first
+    // run that is not two-field is such a line, that run is at least 3 fields wide with at least 2 records, and its window
+    // holds (the same rule as for any k-run). The preamble records then are not part of the score's denominator.
+    // Returns null when the rule does not apply. Evaluate takes the width only when the candidate it gives is viable.
+    private static PreambleRule? FindPreambleRule(IReadOnlyList<FieldCountRun> runs, int modal)
+    {
+        if (modal != 2)
+        {
+            return null;
+        }
+
+        var start = 0;
+        while (start < runs.Count && runs[start].FieldCount == 2 && runs[start].ColonKeyRecords == runs[start].Records)
+        {
+            start++;
+        }
+
+        if (start == 0 || start == runs.Count || runs[start].FieldCount < 3 || runs[start].Records < 2)
+        {
+            return null;
+        }
+
+        var width = runs[start].FieldCount;
+        var lastWide = start;
+        for (var i = runs.Count - 1; i > start; i--)
+        {
+            if (runs[i].FieldCount == width)
+            {
+                lastWide = i;
+                break;
+            }
+        }
+
+        if (!StartWindowHolds(runs, start, width, lastWide, out _))
+        {
+            return null;
+        }
+
+        long records = 0;
+        for (var i = 0; i < start; i++)
+        {
+            records += runs[i].Records;
+        }
+
+        return new PreambleRule(width, records, runs[start].FirstLine - 1);
+    }
+
+    private static string PreambleSuffix(PreambleRule? rule)
+    {
+        return rule is null ? string.Empty : "; preamble rule: " + Ordinal.Invariant(rule.Lines) + " lines before the run";
     }
 
     // The modal field count among records with at least two fields; a tie goes to the larger count. 0 when there is none.

@@ -946,6 +946,201 @@ public sealed class DelimitedTests
         Assert.DoesNotContain("skipped", CommaReason(d), StringComparison.Ordinal);
     }
 
+    // A 20-column table: the header names, and one line of it (its first cell, then the cell of column c for c from 2 to 20).
+    private static readonly string[] WideHeader = Enumerable.Range(1, 20).Select(static c => c == 1 ? "Site" : "Ch" + c.ToString("00", CultureInfo.InvariantCulture)).ToArray();
+
+    private static string WideLine(string first, Func<int, string> cell)
+    {
+        var cells = new string[20];
+        cells[0] = first;
+        for (var c = 2; c <= 20; c++)
+        {
+            cells[c - 1] = cell(c);
+        }
+
+        return string.Join(',', cells) + "\n";
+    }
+
+    // Key-value lines with a colon-ended first field, then a 20-column table: four annotation rows (as in a lab export)
+    // when `annotation` is true, the header and `rows` data rows.
+    private static string WideTableUnderPreamble(int preamble, bool annotation, int rows)
+    {
+        var builder = new StringBuilder();
+        for (var i = 1; i <= preamble; i++)
+        {
+            builder.Append("Setting ").Append(i.ToString(CultureInfo.InvariantCulture)).Append(" :,zq").Append(i.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        if (annotation)
+        {
+            builder.Append(WideLine("Prog_line", static c => c.ToString(CultureInfo.InvariantCulture)));
+            builder.Append(WideLine("Upper_limit", static c => (10.0 + c).ToString("0.0", CultureInfo.InvariantCulture)));
+            builder.Append(WideLine("Lower_limit", static c => (c / 2.0).ToString("0.0", CultureInfo.InvariantCulture)));
+            builder.Append(WideLine("Unit", static c => c % 2 == 0 ? "dBm" : "mA"));
+        }
+
+        builder.Append(string.Join(',', WideHeader)).Append('\n');
+        for (var r = 1; r <= rows; r++)
+        {
+            var row = r;
+            builder.Append(WideLine(row.ToString(CultureInfo.InvariantCulture), c => (row * c / 4.0).ToString("0.00", CultureInfo.InvariantCulture)));
+        }
+
+        return builder.ToString();
+    }
+
+    public static IEnumerable<object[]> ShortTableCases()
+    {
+        foreach (var preamble in new[] { 1, 2, 6, 11, 16, 19, 40 })
+        {
+            foreach (var rows in new[] { 1, 2, 3, 5, 8, 12, 20 })
+            {
+                yield return new object[] { preamble, rows };
+            }
+        }
+    }
+
+    public static IEnumerable<object[]> ShortTableWithoutAnnotationCases()
+    {
+        foreach (var preamble in new[] { 1, 2, 6, 11, 16, 19, 40 })
+        {
+            foreach (var rows in new[] { 2, 3, 8, 20 })
+            {
+                yield return new object[] { preamble, rows };
+            }
+        }
+    }
+
+    [Theory]
+    [MemberData(nameof(ShortTableCases))]
+    public void ShortTableUnderALongKeyValuePreamble_IsTheTable(int preamble, int rows)
+    {
+        var d = ProfileText(WideTableUnderPreamble(preamble, annotation: true, rows));
+        Assert.True(Dialect(d).HasHeader);
+        Assert.Equal(
+            new[]
+            {
+                ("preamble", 1L, (long)preamble),
+                ("annotation", preamble + 1L, preamble + 4L),
+                ("header", preamble + 5L, preamble + 5L),
+                ("data", preamble + 6L, preamble + 5L + rows),
+            },
+            d.Layout.Regions.Select(static r => (r.Kind, r.FirstLine, r.LastLine)).ToArray());
+        Assert.Equal(WideHeader, Names(d));
+        Assert.Equal(rows, d.Table!.Rows);
+    }
+
+    [Theory]
+    [MemberData(nameof(ShortTableWithoutAnnotationCases))]
+    public void ShortTableUnderALongKeyValuePreamble_WithoutAnnotationRows_IsTheTable(int preamble, int rows)
+    {
+        var d = ProfileText(WideTableUnderPreamble(preamble, annotation: false, rows));
+        Assert.True(Dialect(d).HasHeader);
+        Assert.Equal(
+            new[]
+            {
+                ("preamble", 1L, (long)preamble),
+                ("header", preamble + 1L, preamble + 1L),
+                ("data", preamble + 2L, preamble + 1L + rows),
+            },
+            d.Layout.Regions.Select(static r => (r.Kind, r.FirstLine, r.LastLine)).ToArray());
+        Assert.Equal(WideHeader, Names(d));
+        Assert.Equal(rows, d.Table!.Rows);
+    }
+
+    // ork:passes-on-base
+    // A guard: two-field rows whose first field does not end in a colon are a table, so the wide lines after them are a footer.
+    [Fact]
+    public void TwoColumnTableWithAWideFooter_KeepsItsTable()
+    {
+        var builder = new StringBuilder("Name,Value\n");
+        for (var i = 1; i <= 16; i++)
+        {
+            builder.Append("item").Append(i.ToString(CultureInfo.InvariantCulture)).Append(',').Append((i * 1.5).ToString("0.0", CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        for (var i = 0; i < 3; i++)
+        {
+            builder.Append(WideLine("Footer", static c => c.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        var d = ProfileText(builder.ToString());
+        Assert.True(Dialect(d).HasHeader);
+        Assert.Equal(new[] { "Name", "Value" }, Names(d));
+        Assert.Equal(
+            new[] { ("header", 1L, 1L), ("data", 2L, 17L), ("footer", 18L, 20L) },
+            d.Layout.Regions.Select(static r => (r.Kind, r.FirstLine, r.LastLine)).ToArray());
+        Assert.Equal(16, d.Table!.Rows);
+    }
+
+    // ork:passes-on-base
+    // A guard: key-value lines without a wide run, or with one wide line only, are not read as the wide table.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void KeyValueLinesWithoutATable_AreNotATable(bool oneWideLine)
+    {
+        var builder = new StringBuilder();
+        for (var i = 1; i <= 16; i++)
+        {
+            builder.Append("Setting ").Append(i.ToString(CultureInfo.InvariantCulture)).Append(" :,zq").Append(i.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        if (oneWideLine)
+        {
+            builder.Append(WideLine("Site", static c => c.ToString(CultureInfo.InvariantCulture)));
+        }
+
+        var d = ProfileText(builder.ToString());
+        Assert.DoesNotContain("preamble rule", CommaReason(d), StringComparison.Ordinal);
+        Assert.True(d.Table is null || d.Table.Fields.Count != 20);
+    }
+
+    // ork:passes-on-base
+    // A guard: a single three-field title line above a short three-column table, after sixteen colon-ended lines. Taken as the width
+    // on its own (one record), the rule would make the table viable; the rule needs two records in the wide run.
+    [Fact]
+    public void PreambleRule_SingleWideLineAboveTheTable_IsNotTheWidth()
+    {
+        var builder = new StringBuilder();
+        for (var i = 1; i <= 16; i++)
+        {
+            builder.Append("Setting ").Append(i.ToString(CultureInfo.InvariantCulture)).Append(" :,zq").Append(i.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        builder.Append("Title,one,two\nNote,only\nA(id),B,C\n1,x,y\n2,x,y\n3,x,y\n4,x,y\n");
+        var reason = CommaReason(ProfileText(builder.ToString()));
+        Assert.DoesNotContain("preamble rule", reason, StringComparison.Ordinal);
+    }
+
+    // Two colon-ended lines, two three-field lines and a two-column table of twelve rows. The rule's width (3) would score
+    // below the minimum, so the file keeps the modal reading (k 2), as it does without the two colon lines.
+    [Fact]
+    public void PreambleRule_NotViable_KeepsTheModalReading()
+    {
+        var builder = new StringBuilder("Lot :,A12\nOperator :,jr\nLimits,low,high\nRange,1,9\nName,Value\n");
+        for (var i = 1; i <= 12; i++)
+        {
+            builder.Append("item").Append(i.ToString(CultureInfo.InvariantCulture)).Append(',').Append(i.ToString(CultureInfo.InvariantCulture)).Append('\n');
+        }
+
+        var d = ProfileText(builder.ToString());
+        Assert.Equal("delimited", d.Format.Family);
+        Assert.Equal(new[] { "Name", "Value" }, Names(d));
+        Assert.Equal(5L, RegionOf(d, "header").FirstLine);
+        Assert.Equal(12, d.Table!.Rows);
+        Assert.DoesNotContain("preamble rule", CommaReason(d), StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public void PreambleRule_SaysSoInTheEvidence()
+    {
+        var reason = CommaReason(ProfileText(WideTableUnderPreamble(16, annotation: true, rows: 3)));
+        Assert.Contains("preamble rule: 16 lines before the run", reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("zq", reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("Setting", reason, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void RunStart_TableWithATotalLineAfterTheRows_IsDelimited()
     {
