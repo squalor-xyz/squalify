@@ -2,7 +2,7 @@
   "version": 11,
   "id_prefix": "sq-",
   "id_width": 2,
-  "next_id": 89,
+  "next_id": 90,
   "preamble": "squalify: a deterministic data-file profiler. It reads one file and writes a versioned JSON descriptor (structure, fields, statistics, layout, fingerprint, evidence) that other tools, such as DataBall, use to classify the file or pick a transform. Design: docs/design.md. Schema: docs/descriptor.md.",
   "passes": [
     {
@@ -6803,6 +6803,34 @@
         "urgency": 3,
         "effort": 2,
         "attempts": 1
+      }
+    },
+    {
+      "id": "sq-89",
+      "title": "dotnet: document that a --filter value with parentheses (InlineData display names) is rejected, and give the FullyQualifiedName~ form for a single theory case",
+      "short_title": "dotnet: document that a --filter value with parentheses (InlineData display names) is rejected, and give the FullyQualifiedName~ form for a single theory case",
+      "status": "open",
+      "has_slice": true,
+      "depends_on": [],
+      "note_records": [],
+      "claim": null,
+      "fields": {
+        "size": "",
+        "flags": [],
+        "trees": [],
+        "trees_literal": false,
+        "findings": "",
+        "discovered_from": "sq-88",
+        "parent": "",
+        "cites": [],
+        "key": "tool-feedback-dotnet-1dd8d62c",
+        "pass": "v1.x",
+        "group": "",
+        "reason": "",
+        "importance": 2,
+        "urgency": 2,
+        "effort": null,
+        "attempts": 0
       }
     }
   ],
