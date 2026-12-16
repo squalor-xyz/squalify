@@ -1132,6 +1132,75 @@ public sealed class DelimitedTests
         Assert.DoesNotContain("preamble rule", CommaReason(d), StringComparison.Ordinal);
     }
 
+    // P colon-ended lines, four annotation rows, a header and D data rows, so the table has D + 5 records. The padded rows have blank,
+    // space-padded and NA cells, and a cell with a bar in it, which is not clean and so lowers the score of the table.
+    private static string TableOfLength(int preamble, int rows, bool padded)
+    {
+        var builder = new StringBuilder();
+        for (var i = 1; i <= preamble; i++)
+        {
+            builder.Append("Setting ").Append(i.ToString(CultureInfo.InvariantCulture)).Append(" :,zq").Append(i.ToString(CultureInfo.InvariantCulture)).Append("\r\n");
+        }
+
+        builder.Append("Step#:,,,,,10,20,21\r\nHigh:,,,,,1.5,2.5,3.5\r\nLow:,,,,,-1.5,-2.5,-3.5\r\nUnit:,,,,,V,A,A\r\n");
+        builder.Append("Serial#,Site#,PosX#,PosY#,Bin#,[G=Open]VA(V),[G=Leak|VDD=3.3]ID(A),[G=Leak|VDD=3.3]IC(A)\r\n");
+        for (var r = 1; r <= rows; r++)
+        {
+            var row = r.ToString(CultureInfo.InvariantCulture);
+            builder.Append(row).Append(padded ? ", 1 ,0, ,A|B,   0.11,NA,  0.13 \r\n" : ",1,0,0,1,0.11,0.12,0.13\r\n");
+        }
+
+        return builder.ToString();
+    }
+
+    // Every length of preamble against every length of table. The ties (P = D + 5) and near-ties (P = D + 4) are the cases where the
+    // table's width is already the modal count and its score was too low with the preamble in the denominator (sq-90); the fewer
+    // clean cells, the more of them.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public void PreambleRule_EveryPreambleAndTableLength_IsTheTable(bool padded)
+    {
+        var wrong = new List<string>();
+        for (var preamble = 1; preamble <= 40; preamble++)
+        {
+            for (var rows = 1; rows <= 40; rows++)
+            {
+                var d = ProfileText(TableOfLength(preamble, rows, padded));
+                var regions = string.Join(' ', d.Layout.Regions.Select(static r => string.Create(CultureInfo.InvariantCulture, $"{r.Kind}:{r.FirstLine}-{r.LastLine}")));
+                var expected = string.Create(
+                    CultureInfo.InvariantCulture,
+                    $"preamble:1-{preamble} annotation:{preamble + 1}-{preamble + 4} header:{preamble + 5}-{preamble + 5} data:{preamble + 6}-{preamble + 5 + rows}");
+                if (d.Format.Family != "delimited" || regions != expected || d.Table?.Rows != rows)
+                {
+                    wrong.Add(string.Create(CultureInfo.InvariantCulture, $"{preamble}/{rows} {d.Format.Family} {regions}"));
+                }
+            }
+        }
+
+        Assert.True(wrong.Count == 0, wrong.Count.ToString(CultureInfo.InvariantCulture) + " wrong: " + string.Join("; ", wrong.Take(10)));
+    }
+
+    // In a near-tie the table has one record more than the preamble has lines.
+    [Theory]
+    [InlineData(6, 1, "k=8; 6/6 records; clean=")]
+    [InlineData(7, 3, "k=8; 8/8 records; clean=")]
+    public void PreambleRule_TieAndNearTie_SaysSoInTheEvidence(int preamble, int rows, string start)
+    {
+        var reason = CommaReason(ProfileText(TableOfLength(preamble, rows, padded: true)));
+        Assert.StartsWith(start, reason, StringComparison.Ordinal);
+        Assert.Contains("preamble rule: " + preamble.ToString(CultureInfo.InvariantCulture) + " lines before the run", reason, StringComparison.Ordinal);
+    }
+
+    // A guard: a table that is viable with its preamble in the denominator keeps that score and evidence.
+    [Fact]
+    public void PreambleRule_ViableModalReading_KeepsItsScore()
+    {
+        var reason = CommaReason(ProfileText(TableOfLength(preamble: 3, rows: 20, padded: true)));
+        Assert.Contains("; 25/28 records; ", reason, StringComparison.Ordinal);
+        Assert.DoesNotContain("preamble rule", reason, StringComparison.Ordinal);
+    }
+
     [Fact]
     public void PreambleRule_SaysSoInTheEvidence()
     {

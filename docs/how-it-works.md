@@ -135,12 +135,12 @@ flowchart TD
 
 *Source: `Delimited/DialectSelector.cs`, `Delimited/FieldCountRle.cs`, `Delimited/RecordTokenizer.cs` (it flags comment lines in pass 1).*
 
-A long key/value preamble can outnumber a short table, and then the modal count is 2 and the table is read as two columns. The preamble rule (sq-88) takes the table's width instead, when every line above the table is a two-field line whose first field ends in a colon, and the table it gives is viable on its own (a score of 0.5 with the preamble left out). Otherwise the modal reading stands.
+A long key/value preamble can outnumber a short table, and then the modal count is 2 and the table is read as two columns. The preamble rule (sq-88) takes the table's width instead, when every line above the table is a two-field line whose first field ends in a colon, and the table it gives is viable on its own (a score of 0.5 with the preamble left out). Otherwise the modal reading stands. When the preamble has about as many lines as the table has rows, the modal count can already be the table's width while the preamble lines in the score pull it below 0.5. The same rule then leaves them out (sq-90). A table that is good enough with its preamble counted keeps its score.
 
 ```mermaid
 flowchart TD
-    M["The modal field count is 2<br/><small>DialectSelector.Evaluate</small>"] --> Q{"Is every line above the first wider run<br/>a two-field line whose first field ends in a colon?<br/><small>FieldCountRun.ColonKeyRecords</small>"}
-    Q -- "no" --> Keep["k stays 2: the modal reading, full denominator"]
+    M["The modal field count is 2, or it is the width of<br/>the wider run and that reading is not viable<br/><small>DialectSelector.Evaluate</small>"] --> Q{"Is every line above the first wider run<br/>a two-field line whose first field ends in a colon?<br/><small>FieldCountRun.ColonKeyRecords</small>"}
+    Q -- "no" --> Keep["k stays the modal count, full denominator"]
     Q -- "yes, but the wider run is narrower than 3,<br/>has fewer than 2 records or its window fails" --> Keep
     Q -- "yes, and the wider run is 3 or more fields,<br/>has 2 or more records and its window holds" --> V{"Is that table viable?<br/>at least 2 records (6 for spaces) and a score of 0.5<br/><small>DialectSelector.ScoreRun</small>"}
     V -- "no" --> Keep
