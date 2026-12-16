@@ -893,3 +893,4 @@
 {"when": "2026-12-16T13:47:45Z", "item": "sq-76", "action": "promote", "from": "", "to": "", "note": ""}
 {"when": "2026-12-16T13:47:45Z", "item": "sq-80", "action": "promote", "from": "", "to": "", "note": ""}
 {"when": "2026-12-16T13:58:54Z", "item": "sq-90", "action": "add", "from": "", "to": "open", "note": "The preamble rule covers ties and near-ties"}
+{"when": "2026-12-16T14:01:43Z", "item": "sq-90", "action": "status", "from": "open", "to": "done", "note": "Both 40 by 40 grids read right; 35 and 227 cases failed before. Full suite, format and mutation checks pass; no golden changed.", "by": "Jon Robbins"}

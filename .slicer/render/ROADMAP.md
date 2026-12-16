@@ -23,7 +23,7 @@ squalify: a deterministic data-file profiler. It reads one file and writes a ver
 - A dependency on DataBall. The descriptor schema is the contract.
 - In v1: directory or multi-file input, decompression, STDF result values, and MIR text fields.
 
-90 items · — 25 · done 59 · parked 1 · later 1 · retired 4
+90 items · — 24 · done 60 · parked 1 · later 1 · retired 4
 
 ## v2.0
 
@@ -135,7 +135,7 @@ squalify: a deterministic data-file profiler. It reads one file and writes a ver
 | 69 | sq-87 | Prefix docs wording follow-ups | S | 1 | docs | sq-84 review R5-R7, gate · discovered from sq-84 | — |
 | 70 | [sq-88](slices/sq-88.md) | Short table, long preamble | M | 2 | delimited |  | done |
 | 71 | [sq-89](slices/sq-89.md) | dotnet: document that a --filter value with parentheses (InlineData display names) is rejected, and give the FullyQualifiedName~ form for a single theory case |  | - |  | discovered from sq-88 | — |
-| 72 | [sq-90](slices/sq-90.md) | Preamble rule ties | S | 1 | delimited | discovered from sq-88 | — |
+| 72 | [sq-90](slices/sq-90.md) | Preamble rule ties | S | 1 | delimited | discovered from sq-88 | done |
 
 ---
 
