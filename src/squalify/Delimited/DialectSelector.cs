@@ -96,7 +96,8 @@ internal sealed class DialectSelection
 /// non-blank records that are in the run with k fields, times the clean share. The highest score wins; ties go to the
 /// larger k, then to candidate order. The preamble rule (sq-88) can take the width of a table under a preamble of key-value
 /// lines in place of a modal k of 2, when that table is viable; the preamble then holds no records of the run and does not
-/// count in the score.
+/// count in the score. It leaves the preamble out of the score in the same way when the modal k is the table's width but is
+/// not viable with the preamble counted (sq-90).
 /// </summary>
 internal static class DialectSelector
 {
@@ -211,6 +212,12 @@ internal static class DialectSelector
         }
 
         var modal = ModalFieldCount(rle.Runs);
+        var plain = ScoreRun(tokenizer, rle, modal, null);
+        if (modal != 2 && plain.Viable)
+        {
+            return plain;
+        }
+
         var preamble = FindPreambleRule(rle.Runs, modal);
         if (preamble is not null)
         {
@@ -222,7 +229,7 @@ internal static class DialectSelector
             }
         }
 
-        return ScoreRun(tokenizer, rle, modal, null);
+        return plain;
     }
 
     // Scores the data run of the records with k fields. `preamble` is the preamble rule's result when k is its width, else null.
@@ -394,14 +401,12 @@ internal static class DialectSelector
     // ending in a colon) outnumbers a wider table, the table's width is k. It applies when every record before the first
     // run that is not two-field is such a line, that run is at least 3 fields wide with at least 2 records, and its window
     // holds (the same rule as for any k-run). The preamble records then are not part of the score's denominator.
+    // It also applies when the modal count is already that width (sq-90): the preamble has about as many lines as the table
+    // has records, and only its place in the denominator makes the score too low. Evaluate asks then only when the modal
+    // reading is not viable, so a viable candidate keeps its score and evidence.
     // Returns null when the rule does not apply. Evaluate takes the width only when the candidate it gives is viable.
     private static PreambleRule? FindPreambleRule(IReadOnlyList<FieldCountRun> runs, int modal)
     {
-        if (modal != 2)
-        {
-            return null;
-        }
-
         var start = 0;
         while (start < runs.Count && runs[start].FieldCount == 2 && runs[start].ColonKeyRecords == runs[start].Records)
         {
@@ -414,6 +419,11 @@ internal static class DialectSelector
         }
 
         var width = runs[start].FieldCount;
+        if (modal != 2 && modal != width)
+        {
+            return null;
+        }
+
         var lastWide = start;
         for (var i = runs.Count - 1; i > start; i--)
         {
