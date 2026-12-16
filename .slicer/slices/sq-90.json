@@ -1,0 +1,41 @@
+{
+  "id": "sq-90",
+  "title": "The preamble rule covers ties and near-ties",
+  "lead": [
+    "A delimited file whose `Key :,value` preamble has as many lines as its table has records, or one fewer, is read as text. The preamble rule of sq-88 is also used when the table's width is the modal count but that reading is not viable. Needed in 1.1.1, before the tag."
+  ],
+  "depends_note": null,
+  "findings_note": "",
+  "size": "S",
+  "flags": [],
+  "trees_note": "delimited",
+  "trees_plural": false,
+  "boundary": "**Not in this slice:** the score or evidence of a candidate that is viable today; other preamble shapes; the release itself.",
+  "sections": [
+    {
+      "heading": "Why",
+      "body": "Found through the prism consumer (its slice S105) on 7a83bab, and reported by the owner on 2026-12-16. With P preamble lines, 4 annotation rows, a header and D data rows, the table has D + 5 records. At P = D + 5 the modal count is a tie and the larger width wins; at P = D + 4 the table's width wins outright. `FindPreambleRule` then returns null because the modal count is not 2, the preamble stays in the denominator, and the share (about 0.5) times the clean share is below 0.5. The owner left the choice between \"only when the modal reading is not viable\" and \"always\" open; this slice takes the first, so that no viable candidate changes its score or evidence."
+    },
+    {
+      "heading": "Files",
+      "body": "- `src/squalify/Delimited/DialectSelector.cs`\n- `tests/squalify.Tests/DelimitedTests.cs`\n- `docs/design.md`, `docs/how-it-works.md`, `docs/user-guide.md`"
+    },
+    {
+      "heading": "Failing tests",
+      "body": "In `DelimitedTests.cs`:\n- `PreambleRule_EveryPreambleAndTableLength_IsTheTable`: 1 to 40 preamble lines by 1 to 40 data rows, with plain rows and with rows that have blank, space-padded and NA cells; the regions and the row count are right in every case.\n- `PreambleRule_TieAndNearTie_SaysSoInTheEvidence`: P = D + 5 and P = D + 4 name the rule.\n- `PreambleRule_ViableModalReading_KeepsItsScore`: a guard that passes today; a table that outnumbers its preamble enough keeps the full denominator."
+    },
+    {
+      "heading": "Implement",
+      "body": "1. Write the tests and see the first two fail.\n2. Score the modal reading first. Try the preamble rule when the modal count is 2, as now, or when the modal reading is not viable and the rule's width is the modal count. Take the rule only when the table it gives is viable.\n3. Update the rule's text in design.md, how-it-works.md (with its diagram) and the user guide's 1.1.1 line."
+    },
+    {
+      "heading": "Check",
+      "body": "- `dotnet build squalify.sln -c Release`\n- `dotnet test squalify.sln -c Release --filter \"Category!=Corpus&Category!=Large\"`\n- `dotnet format squalify.sln --verify-no-changes`\n- `slicer check`\n- No existing golden changes."
+    },
+    {
+      "heading": "Git",
+      "body": "Worktree and branch of the slice. No attribution lines."
+    }
+  ],
+  "notes": []
+}
