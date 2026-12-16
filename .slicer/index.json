@@ -6210,7 +6210,7 @@
       "title": "Touchstone and key=value fidelity follow-ups",
       "short_title": "Touchstone/keyValue fidelity",
       "status": "open",
-      "has_slice": false,
+      "has_slice": true,
       "depends_on": [],
       "note_records": [
         {
@@ -6398,7 +6398,7 @@
       "title": "Detect UTF-32 without a byte order mark",
       "short_title": "BOM-less UTF-32",
       "status": "open",
-      "has_slice": false,
+      "has_slice": true,
       "depends_on": [],
       "note_records": [
         {
@@ -6427,11 +6427,11 @@
         "parent": "",
         "cites": [],
         "key": "",
-        "pass": "v1.x",
+        "pass": "v2.0",
         "group": "",
         "reason": "",
         "importance": 2,
-        "urgency": 2,
+        "urgency": 1,
         "effort": 2,
         "attempts": 0
       }

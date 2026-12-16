@@ -1,0 +1,41 @@
+{
+  "id": "sq-80",
+  "title": "Detect UTF-32 without a byte order mark",
+  "lead": [
+    "Recognise UTF-32 text that has no byte order mark, with a rule strict enough that arrays of 32-bit integers stay binary. Held for 2.0: it moves `scope.bytesRead` for byte-limited profiles of such files."
+  ],
+  "depends_note": null,
+  "findings_note": "",
+  "size": "M",
+  "flags": [],
+  "trees_note": "",
+  "trees_plural": false,
+  "boundary": "**Not in this slice:** any change to rules 1 to 3, the UTF-16 rule or the UTF-8 tolerance; UTF-32 text that is mostly non-ASCII, shorter than 8 characters or without a line break (it stays binary); other charsets; the shared charset helper (sq-82).",
+  "sections": [
+    {
+      "heading": "Why",
+      "body": "Owner R6 on sq-73 (2026-11-03). UTF-32 without a byte order mark sniffs as binary today: rule 4 needs 90% of the NULs at one parity, and ASCII text in UTF-32 has about two thirds at one. `--max-bytes` then cuts the file at the byte limit, inside a character.\n\nDetecting it changes the cut, and the versioning policy in `docs/descriptor.md` (\"The cut rule\") makes a change that moves `scope.bytesRead` a major change.\n\nValidity alone is not enough: an array of 32-bit integers from 1000 to 1200 is valid UTF-32 throughout.\n\nOwner decisions (2026-12-16): write the spec now and hold it for 2.0; use the strict rule; require at least 8 characters; keep the window's UTF-32 charset when the cut prefix alone would sniff as binary; this slice sets `schemaVersion` 2.0, shared with other 2.0 changes."
+    },
+    {
+      "heading": "Files",
+      "body": "- `src/squalify/Sniff/ByteSniffer.cs` (count the facts in pass 0), `src/squalify/Sniff/SniffResult.cs` (`SniffFacts`, `Decide`, `ForCut` and its XML doc).\n- `src/squalify/Profiler.cs`: the `ProfilePrefix` XML doc and the comment at the cut, which say UTF-32 needs a byte order mark.\n- `src/squalify/Descriptor/Descriptor.cs` (`SchemaVersion`), `schema/descriptor-v1.schema.json`, and the tests and goldens that pin the schema version.\n- `src/squalify/Sources/ScopeCut.cs`: no change expected; it already cuts in 4-byte units for a UTF-32 charset.\n- `tests/squalify.Tests/SniffTests.cs`, `tests/squalify.Tests/PrefixCutTests.cs`.\n- `docs/design.md`, `docs/descriptor.md`, `docs/how-it-works.md` (section 12 and its diagram), `docs/user-guide.md`."
+    },
+    {
+      "heading": "Failing tests",
+      "body": "- `Sniff_Utf32WithoutBom_IsText`: a small CSV in UTF-32LE and in UTF-32BE gives kind `text`, the matching charset, `bom` null and evidence that names the rule.\n- `Sniff_Utf32WithoutBom_Thresholds`: one case on each side of every condition: 7 and 8 units; 50% ASCII and just below; 5% control characters and just above; with a line break and without; one unit that is NUL, a surrogate or above U+10FFFF. The negative cases are guards that pass today; mutation-check them.\n- `Sniff_Int32Arrays_StayBinary`: little- and big-endian arrays of 0 to 199, of 1000 to 1199, and of 1000 to 1199 with a 10 among them. A guard that passes today.\n- `Sniff_Utf32WithoutBom_SplitAcrossReads_IsTheSame`: a source that returns 1, 3 and 4,097 bytes at a time gives the same text result and charset as one that returns everything. Include a UTF-32BE file over 64 KiB with U+00E9 at byte offsets 65532 to 65535, so that the UTF-8 check carries a byte across the buffer boundary.\n- `Sniff_Utf32WithoutBom_TrailingBytes_AreInvalidUnicode`: a whole file with 1, 2 and 3 bytes after the last unit is `text` with the issue `invalidUnicode`.\n- `Utf32_without_a_byte_order_mark_keeps_the_window_charset_when_the_cut_prefix_is_binary`: `a,b` and LF, then long lines, limit 60, gives `text`, the window's charset and `bytesRead` 16, in both byte orders.\n- `Utf32_without_a_byte_order_mark_and_no_line_break_in_the_window_is_cut_as_binary`: `binary`, `bytesRead` equal to the limit. A guard.\n- `The_cut_never_splits_a_character` and the other `PrefixCutTests` theories over `CharsetNames`, with `utf-32le` and `utf-32be` without a byte order mark added to the list, except `A_first_record_longer_than_the_limit_reports_a_charset_the_prefix_decodes_in`: its window has no line break, so it leaves these two out. They replace `UTF32_without_a_byte_order_mark_is_not_recognised_and_is_cut_as_binary`, which is removed."
+    },
+    {
+      "heading": "Implement",
+      "body": "1. Write the tests above first and watch each fail for its stated reason.\n2. Pass 0 counts, for each byte order, over the whole 4-byte units from offset 0: units that are not a valid character or are U+0000; ASCII units (U+0001 to U+007F); control units (U+0001 to U+0008, U+000E to U+001F and U+007F, the set `ControlBytes` uses); and LF or CR units. The count must not depend on how the stream splits its reads. No second pass and no unbounded state.\n3. New rule 4b, after rule 4 and before rule 5, so a file that is UTF-16 today stays UTF-16. For one byte order, all of these hold, in integer arithmetic:\n   - at least 8 whole units;\n   - no invalid unit and no U+0000;\n   - control units are at most 5% of the units;\n   - ASCII units are at least half of the units;\n   - at least one LF or CR.\n   The result is `text` with charset `utf-32le` or `utf-32be`. Both orders cannot hold at once: an ASCII unit in one order is above U+10FFFF in the other.\n4. The 1 to 3 bytes after the last whole unit do not affect the rule, because a byte limit can fall inside a unit. In a whole file they are the `invalidUnicode` issue, as with a byte order mark.\n5. `ForCut`: when rule 4b chose the window's charset and the cut prefix alone sniffs as binary, report the prefix as `text` in the window's charset. Every other move to binary stays as it is. Evidence names rule 4b and gives a charset reason, so that no other charset is listed as a candidate.\n6. Schema: set `schemaVersion` to `2.0` and `$id` to `v2.0.0` unless an earlier commit for 2.0 already did. The schema's keys and values do not change here.\n7. Call it rule 4b in the code, evidence and docs, so the evidence text of the other rules does not change.\n8. Docs, same commit: the rule in `design.md` and `descriptor.md`, with every sentence that says the charset comes from the byte order mark or the NUL pattern only; the exception of step 5 in `descriptor.md` (`scope`) and `user-guide.md`; a 2.0 changelog entry in `descriptor.md` that marks the change major; the rule and the diagram in `how-it-works.md`; in `user-guide.md`, the cut contract's \"except UTF-32\" clause, the \"squalify says my text file is `binary`\" entry and a breaking-change entry that names `encoding`, `scope.bytesRead`, the family, every member computed from the text, and the fingerprint hashes. State that a window with no line break still sniffs as binary and is cut at the limit, and that a limit of a few bytes can still sniff as another charset."
+    },
+    {
+      "heading": "Check",
+      "body": "- `dotnet build squalify.sln` gives 0 warnings.\n- `dotnet test squalify.sln` passes.\n- `dotnet format squalify.sln --verify-no-changes` exits 0.\n- `slicer check` passes.\n- Mutation-check: drop each of the five conditions in turn, swap the byte orders, put rule 4b after rule 5, and drop the `ForCut` exception. A named test turns red for each.\n- [HUMAN CHECK] the golden diff: no existing golden changes, apart from `schemaVersion`.\n- [HUMAN CHECK] sniff throughput before and after with the existing `ThroughputBench`: report both numbers in the handoff."
+    },
+    {
+      "heading": "Git",
+      "body": "Suggested message: `sq-80: detect UTF-32 without a byte order mark`."
+    }
+  ],
+  "notes": []
+}
