@@ -118,6 +118,41 @@ public sealed class DocsTests
     }
 
     /// <summary>
+    /// What a patch release may change (sq-70): a patch may correct a wrong descriptor, so its bytes and fingerprint hashes can differ
+    /// from the previous patch for the same input, but a patch never changes the schema, <c>schemaVersion</c> or <c>fingerprint.version</c>.
+    /// The rule is the one "Patch releases" bullet of the Rules of the versioning policy.
+    /// </summary>
+    [Fact]
+    public void VersioningPolicy_SaysWhatAPatchMayChange()
+    {
+        var root = DotNetTool.RepositoryRoot();
+        var rules = Section(ReadDoc(root, "docs/descriptor.md"), "### Rules");
+        var problems = new List<string>();
+        var bullets = rules.Split('\n').Where(static line => line.StartsWith("- **Patch releases.**", StringComparison.Ordinal)).ToArray();
+        if (bullets.Length != 1)
+        {
+            problems.Add($"the Rules of the versioning policy have {bullets.Length} 'Patch releases' rules, not one");
+        }
+        else
+        {
+            var rule = Collapse(bullets[0]);
+            foreach (var phrase in new[]
+            {
+                "A patch may correct a wrong descriptor",
+                "its bytes, and the fingerprint hashes in it, can differ from the previous patch for the same input",
+                "A patch never changes the schema, `schemaVersion` or `fingerprint.version`",
+                "the limits under \"Known limits of v1\" are not such defects",
+                "the user guide's change list names the files a correction affects",
+            })
+            {
+                Require(problems, "descriptor.md, Rules, Patch releases", rule, phrase);
+            }
+        }
+
+        Assert.True(problems.Count == 0, string.Join("; ", problems));
+    }
+
+    /// <summary>
     /// Sentences of the freeze (sq-54): descriptor.md is normative, the versioning policy names every kind of change, the known limits
     /// are written down, the unproduced members and enum values are marked planned, and the guides no longer call the schema a draft.
     /// A phrase is looked up with its white space collapsed, so a line break does not matter.

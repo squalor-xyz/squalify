@@ -2,7 +2,7 @@
   "version": 11,
   "id_prefix": "sq-",
   "id_width": 2,
-  "next_id": 88,
+  "next_id": 92,
   "preamble": "squalify: a deterministic data-file profiler. It reads one file and writes a versioned JSON descriptor (structure, fields, statistics, layout, fingerprint, evidence) that other tools, such as DataBall, use to classify the file or pick a transform. Design: docs/design.md. Schema: docs/descriptor.md.",
   "passes": [
     {
@@ -5928,10 +5928,25 @@
       "id": "sq-70",
       "title": "What a patch release may change in the descriptor",
       "short_title": "Patch release policy",
-      "status": "open",
+      "status": "done",
       "has_slice": true,
       "depends_on": [],
-      "note_records": [],
+      "note_records": [
+        {
+          "id": "d3df7c7f-d5cc-4bcc-a754-db5412689df5",
+          "kind": "",
+          "text": "**2026-12-15** — The versioning policy states the owner's patch-release decision as a \"Patch releases\" rule, and VersioningPolicy_SaysWhatAPatchMayChange is red before the rule and green after it, with each claim's mutation red.",
+          "created_at": "2026-12-15T21:49:34Z",
+          "attempt": 1,
+          "by": "Jon Robbins",
+          "verified_by": "",
+          "verified_at": "",
+          "stale_after": "",
+          "retracted_by": "",
+          "retracted_at": "",
+          "retracted_reason": ""
+        }
+      ],
       "claim": null,
       "fields": {
         "size": "S",
@@ -5951,7 +5966,7 @@
         "importance": 1,
         "urgency": 1,
         "effort": 1,
-        "attempts": 0
+        "attempts": 1
       }
     },
     {
@@ -6195,7 +6210,7 @@
       "title": "Touchstone and key=value fidelity follow-ups",
       "short_title": "Touchstone/keyValue fidelity",
       "status": "open",
-      "has_slice": false,
+      "has_slice": true,
       "depends_on": [],
       "note_records": [
         {
@@ -6383,7 +6398,7 @@
       "title": "Detect UTF-32 without a byte order mark",
       "short_title": "BOM-less UTF-32",
       "status": "open",
-      "has_slice": false,
+      "has_slice": true,
       "depends_on": [],
       "note_records": [
         {
@@ -6412,11 +6427,11 @@
         "parent": "",
         "cites": [],
         "key": "",
-        "pass": "v1.x",
+        "pass": "v2.0",
         "group": "",
         "reason": "",
         "importance": 2,
-        "urgency": 2,
+        "urgency": 1,
         "effort": 2,
         "attempts": 0
       }
@@ -6757,6 +6772,141 @@
         "importance": 1,
         "urgency": 1,
         "effort": 1,
+        "attempts": 0
+      }
+    },
+    {
+      "id": "sq-88",
+      "title": "A short table under a long key/value preamble is found",
+      "short_title": "Short table, long preamble",
+      "status": "done",
+      "has_slice": true,
+      "depends_on": [],
+      "note_records": [
+        {
+          "id": "bc5dc82b-d6d5-499e-91c1-99c7fd64dc6c",
+          "kind": "",
+          "text": "**2026-12-15** — done. Round 3 was documentation only: architect change-now items 1, 2 and 3 are applied. No code or test changed in this round, and both test projects pass.",
+          "created_at": "2026-12-15T21:42:25Z",
+          "attempt": 1,
+          "by": "Jon Robbins",
+          "verified_by": "",
+          "verified_at": "",
+          "stale_after": "",
+          "retracted_by": "",
+          "retracted_at": "",
+          "retracted_reason": ""
+        }
+      ],
+      "claim": null,
+      "fields": {
+        "size": "M",
+        "flags": [],
+        "trees": [
+          "delimited"
+        ],
+        "trees_literal": false,
+        "findings": "",
+        "discovered_from": "",
+        "parent": "",
+        "cites": [],
+        "key": "",
+        "pass": "v1.x",
+        "group": "",
+        "reason": "",
+        "importance": 3,
+        "urgency": 3,
+        "effort": 2,
+        "attempts": 1
+      }
+    },
+    {
+      "id": "sq-89",
+      "title": "dotnet: document that a --filter value with parentheses (InlineData display names) is rejected, and give the FullyQualifiedName~ form for a single theory case",
+      "short_title": "dotnet: document that a --filter value with parentheses (InlineData display names) is rejected, and give the FullyQualifiedName~ form for a single theory case",
+      "status": "open",
+      "has_slice": true,
+      "depends_on": [],
+      "note_records": [],
+      "claim": null,
+      "fields": {
+        "size": "",
+        "flags": [],
+        "trees": [],
+        "trees_literal": false,
+        "findings": "",
+        "discovered_from": "sq-88",
+        "parent": "",
+        "cites": [],
+        "key": "tool-feedback-dotnet-1dd8d62c",
+        "pass": "v1.x",
+        "group": "",
+        "reason": "",
+        "importance": 2,
+        "urgency": 2,
+        "effort": null,
+        "attempts": 0
+      }
+    },
+    {
+      "id": "sq-90",
+      "title": "The preamble rule covers ties and near-ties",
+      "short_title": "Preamble rule ties",
+      "status": "done",
+      "has_slice": true,
+      "depends_on": [],
+      "note_records": [],
+      "claim": null,
+      "fields": {
+        "size": "S",
+        "flags": [],
+        "trees": [
+          "delimited"
+        ],
+        "trees_literal": false,
+        "findings": "",
+        "discovered_from": "sq-88",
+        "parent": "",
+        "cites": [],
+        "key": "",
+        "pass": "v1.x",
+        "group": "",
+        "reason": "",
+        "importance": 3,
+        "urgency": 3,
+        "effort": 1,
+        "attempts": 0
+      }
+    },
+    {
+      "id": "sq-91",
+      "title": "The preamble rule accepts a key line that is not two fields",
+      "short_title": "Odd key lines in preamble",
+      "status": "open",
+      "has_slice": true,
+      "depends_on": [],
+      "note_records": [],
+      "claim": null,
+      "fields": {
+        "size": "S",
+        "flags": [
+          "needs-owner"
+        ],
+        "trees": [
+          "delimited"
+        ],
+        "trees_literal": false,
+        "findings": "",
+        "discovered_from": "sq-88",
+        "parent": "",
+        "cites": [],
+        "key": "",
+        "pass": "v1.x",
+        "group": "",
+        "reason": "",
+        "importance": 3,
+        "urgency": 2,
+        "effort": 2,
         "attempts": 0
       }
     }

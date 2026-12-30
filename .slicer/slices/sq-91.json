@@ -1,0 +1,41 @@
+{
+  "id": "sq-91",
+  "title": "The preamble rule accepts a key line that is not two fields",
+  "lead": [],
+  "depends_note": null,
+  "findings_note": "",
+  "size": "S",
+  "flags": [
+    "needs-owner"
+  ],
+  "trees_note": "delimited",
+  "trees_plural": false,
+  "boundary": "**Not in this slice:** free-text preambles, key=value documents without a table, the score of a file that is read right today, and the release itself.",
+  "sections": [
+    {
+      "heading": "Why",
+      "body": "The preamble rule (sq-88, sq-90) wants every line above the table to be a two-field `Key :,value` line. One line of another field count switches it off, and a short table under the preamble is misread again: the header is reported on line 1 or 2, or the file is read as text. `FindPreambleRule` in `DialectSelector.cs` walks the leading runs only while the field count is 2; the odd line is then taken as the start of the table, and is refused because it has fewer than 3 fields or is a single record.\n\nMeasured on 1.1.1 with generated files of 20 columns and a header, and one odd line first, in the middle or last (the position did not change the range):\n\n| Preamble lines | Annotation rows | Data rows misread |\n|---|---|---|\n| 6 | 4 | none |\n| 11 | 4 | 1 to 5 |\n| 16 | 4 | 1 to 10 |\n| 6 | 0 | 2 to 4 |\n| 11 | 0 | 2 to 9 |\n| 16 | 0 | 2 to 14 |\n\nUp to 30 data rows were tried, from 1 with annotation rows and from 2 without. The odd line is one of: an unquoted comma in the value (`Key:,value,b`), a trailing comma (`Key:,value,`), or no comma (`Key:`). A quoted comma and a blank line are read right, and so are the same files with only two-field key lines. Not a regression: the rule never covered these lines."
+    },
+    {
+      "heading": "Files",
+      "body": "- `src/squalify/Delimited/DialectSelector.cs`\n- `src/squalify/Delimited/FieldCountRle.cs` and `src/squalify/Delimited/RecordTokenizer.cs`, only if the colon fact is not already kept for records of every field count\n- `tests/squalify.Tests/DelimitedTests.cs`\n- `docs/design.md`, `docs/how-it-works.md`, `docs/user-guide.md`"
+    },
+    {
+      "heading": "Failing tests",
+      "body": "In `DelimitedTests.cs`, over generated text with invented names:\n- `PreambleRule_OddKeyLine_IsStillPreamble`: the three odd shapes, first, in the middle and last, for 6, 11 and 16 preamble lines and 1 to 20 data rows, with 4 annotation rows; the same without annotation rows from 2 data rows.\n- `PreambleRule_SeveralOddKeyLines`: several odd lines, next to each other and apart; the expected reading follows the open question in Implement.\n- `PreambleRule_OddLineWithoutAColonKey_KeepsTheModalReading`: a guard; a leading line of another field count whose first field does not end in a colon is not skipped by the rule.\n- `KeyValueLinesWithoutATable_AreNotATable` still holds with odd lines among them.\nEvery existing golden keeps its bytes."
+    },
+    {
+      "heading": "Implement",
+      "body": "Proposed, not decided by the owner:\n1. Let the leading walk of `FindPreambleRule` pass a record of another field count when its first field, trimmed, ends in a colon.\n2. Annotation rows have the width of the table and labels that can end in a colon, so the walk must not take them as preamble: the width of the table has to be known before the walk ends.\n3. Keep the rest of the rule: it applies only when the modal reading is the two-field lines or is not viable, and only when the table it gives is viable.\n\nOpen for the owner: how many odd lines the rule accepts (any number, or fewer than the two-field lines), and whether a line with as many fields as the table or more can be a key line."
+    },
+    {
+      "heading": "Check",
+      "body": "- Acceptance: every combination in the tests is read as preamble, annotation, header and data, and no existing golden changes.\n- `dotnet build squalify.sln -c Release`\n- `dotnet test squalify.sln -c Release --filter \"Category!=Corpus&Category!=Large\"`\n- `dotnet format squalify.sln --verify-no-changes`\n- `slicer check`"
+    },
+    {
+      "heading": "Git",
+      "body": ""
+    }
+  ],
+  "notes": []
+}

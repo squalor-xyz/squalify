@@ -17,6 +17,7 @@ internal sealed class FieldCountRun
         Tokens = record.Tokens;
         CleanTokens = record.CleanTokens;
         CommentRecords = record.IsComment ? 1 : 0;
+        ColonKeyRecords = record.FirstFieldEndsInColon ? 1 : 0;
     }
 
     /// <summary>The field count of every record in the run.</summary>
@@ -46,6 +47,9 @@ internal sealed class FieldCountRun
     /// <summary>The records in the run that are comment lines.</summary>
     public long CommentRecords { get; private set; }
 
+    /// <summary>The records in the run whose first field, trimmed, ends in a colon (the preamble rule counts them).</summary>
+    public long ColonKeyRecords { get; private set; }
+
     /// <summary>Adds a record with the same field count.</summary>
     /// <param name="record">The record.</param>
     public void Add(RecordInfo record)
@@ -58,6 +62,11 @@ internal sealed class FieldCountRun
         if (record.IsComment)
         {
             CommentRecords++;
+        }
+
+        if (record.FirstFieldEndsInColon)
+        {
+            ColonKeyRecords++;
         }
     }
 }
